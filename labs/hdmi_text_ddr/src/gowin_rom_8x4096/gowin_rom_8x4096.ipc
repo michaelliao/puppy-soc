@@ -1,0 +1,15 @@
+[General]
+ipc_version=4
+file=gowin_rom_8x4096
+module=Gowin_ROM_8x4096
+target_device=gw5at138b-012
+type=rom
+version=1.0
+
+[Config]
+DEPTH=4096
+LANG=0
+MEM_FILE=../../rtl/font.mi
+READ=0
+RESET_MODE=true
+WIDTH=8
