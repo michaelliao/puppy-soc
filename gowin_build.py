@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+#-*- coding: utf-8 -*-
+
+"""
+处理Gowin工程的命令行工具，执行配置/综合/布线/烧录等。
+
+用法:
+
+    cd labs/uart
+    ../../gowin_build.py --flow syn --flow pnr
+
+自动在当前目录查找<project>.gprj文件，若找不到或有多个则报错。
+    
+--flow <action>参数说明：
+
+cfg: 生成默认的配置文件 impl/<project>_process_config.json
+syn: 用gowin EDA综合
+pnr: 用Gowin EDA布线
+burn: 用Gowin programmer_cli烧录到板子，自动检测USB
+"""
+
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+import xml.etree.ElementTree as ET
+
+
+# ANSI colors:
+RED = "\033[31m"
+YELLOW = "\033[33m"
+GREEN = "\033[32m"
+CYAN = "\033[36m"
+RESET = "\033[0m"
+
+
+def info(message: str) -> None:
+    print(f"{CYAN}[INFO]{RESET} {message}")
+
+
+def warn(message: str) -> None:
+    print(f"{YELLOW}[WARN]{RESET} {message}")
+
+
+def error(message: str) -> None:
+    print(f"{RED}[ERROR]{RESET} {message}", file=sys.stderr)
+
+
+def fail(message: str) -> None:
+    error(message)
+    raise SystemExit(1)
+
+
+def find_project(project_arg: str | None, current_dir: Path) -> Path:
+    """
+    查找指定gprj文件，或者在当前目录查找*.gprj
+    """
+    if project_arg:
+        project = Path(project_arg).expanduser()
+        if not project.is_absolute():
+            project = current_dir / project
+        project = project.resolve()
+
+        if not project.is_file():
+            fail(f"Project file not found: {project}")
+        if project.suffix.lower() != ".gprj":
+            fail(f"Invalid project file (expected .gprj): {project}")
+        return project
+
+    projects = sorted(
+        (path for path in current_dir.glob("*.gprj") if path.is_file()),
+        key=lambda path: path.name.lower(),
+    )
+
+    if not projects:
+        fail(f"No .gprj project found in current directory: {current_dir}")
+
+    if len(projects) > 1:
+        paths = "\n".join(f"  {path}" for path in projects)
+        fail(f"Multiple .gprj projects found:\n{paths}\nSpecify --project.")
+
+    return projects[0].resolve()
+
+
+def locate_gowin() -> SimpleNamespace:
+    """
+    查找并返回Gowin的安装目录/gw_sh.exe路径/qt plugin目录/programmer_cli路径
+
+    先查找环境变量GOWIN_HOME，没设置就在C:\\Gowin中搜索子目录Gowin_V*
+    """
+    gowin_home = ""
+    configured_home = os.environ.get("GOWIN_HOME", "").strip()
+    if configured_home:
+        gowin_home = Path(configured_home).expanduser().resolve()
+        info(f"Found env GOWIN_HOME={configured_home}")
+    else:
+        gowin_base = Path(r"C:\Gowin")
+        if gowin_base.is_dir():
+            # search sub dir by name "Gowin_V*":
+            candidates = sorted(
+                (path for path in gowin_base.glob("Gowin_V*") if path.is_dir()),
+                key=lambda path: path.name.lower(),
+            )
+            if not candidates:
+                fail(f"No Gowin_V* installation found in {gowin_base}.")
+            if len(candidates) > 1:
+                paths = "\n".join(f"  {path}" for path in candidates)
+                fail(
+                    "Multiple Gowin installations found:\n"
+                    f"{paths}\n"
+                )
+            gowin_home = candidates[0].resolve()
+
+    gw_sh = gowin_home / "IDE" / "bin" / "gw_sh.exe"
+    qt_plugin_path = gowin_home / "IDE" / "plugins" / "qt" / "platforms"
+    qwindows = qt_plugin_path / "qwindows.dll"
+    programmer_cli = gowin_home / "Programmer" / "bin" / "programmer_cli.exe"
+
+    if not gw_sh.is_file():
+        fail(f"Cannot find gw_sh.exe: {gw_sh}")
+
+    if not qwindows.is_file():
+        fail(f"Cannot find qwindows.dll: {qwindows}")
+
+    if not programmer_cli.is_file():
+        fail(f"Cannot find programmer_cli: {programmer_cli}")
+
+    return SimpleNamespace(
+        gowin_home = gowin_home,
+        gw_sh = gw_sh,
+        qt_plugin_path = qt_plugin_path,
+        programmer_cli = programmer_cli
+    )
+
+
+def run_cfg(project_file: Path):
+    project_name = project_file.stem
+
+    impl_dir = project_file.parent / "impl"
+    if not impl_dir.exists():
+        impl_dir.mkdir(parents=True, exist_ok=True)
+        info(f"Created: {impl_dir}")
+
+    # write config file:
+    config_path = impl_dir / f"{project_name}_process_config.json"
+    config = f"""{{
+    "OUTPUT_BASE_NAME": "{project_name}",
+    "Process_Configuration_Verion": "1.0",
+    "TopModule": "top",
+    "Verilog_Standard": "Vlg_Std_Sysv2017"
+}}
+"""
+    config_path.write_text(config, encoding="utf-8", newline="\n")
+    info(f"Wrote to: {config_path}")
+    print(config)
+
+
+def run_syn_pnr(gowin_env: SimpleNamespace, project_file: Path, syn: bool, pnr: bool):
+    # Generate script "<projectName>.tmp.tcl" in the current directory.
+    build_tcl = project_file.parent / f"{project_file.stem}.tmp.tcl"
+    tcl_content = f"cd {{{project_file.parent}}}\n" + f"open_project {{{project_file}}}\n"
+    if syn:
+        tcl_content += "run syn\n"
+    if pnr:
+        tcl_content += "run pnr\n"
+    build_tcl.write_text(tcl_content, encoding="utf-8", newline="\n")
+
+    info(f"Content of build script: {build_tcl}")
+    print(tcl_content)
+    print()
+
+    env = os.environ.copy()
+    env["QT_QPA_PLATFORM_PLUGIN_PATH"] = str(gowin_env.qt_plugin_path)
+
+    info(f"Run: {gowin_env.gw_sh} {build_tcl}")
+    subprocess.run([str(gowin_env.gw_sh), str(build_tcl)], env=env, check=True)
+
+
+def run_burn(gowin_env: SimpleNamespace, project_file: Path):
+    # detect device:
+    root = ET.parse(project_file).getroot()
+    device_node = root.find("Device")
+    device = device_node.attrib.get("name") if device_node is not None else ""
+    pos = device.find("-")
+    series = device[:pos] if pos > 0 else ""
+
+    # detect fs:
+    fs = project_file.parent / "impl" / "pnr" / f"{project_file.stem}.fs"
+
+    if not series:
+        fail(f"Cannot detect series from: {project_file}")
+    if not device:
+        fail(f"Cannot detect device from: {project_file}")
+    if not fs.is_file():
+        fail(f"Cannot find FS file: {fs}")
+    info(f"Series  : {series}")
+    info(f"Device  : {device}")
+    info(f"FS File : {fs}")
+
+    cable = scan_cables(gowin_env)
+    if not cable:
+        fail("Cannot detect USB cable.")
+    info(f"Detect USB cable: type={cable.type}, port={cable.port}, index={cable.index}, location={cable.location}")
+
+    burn_cmd = [str(gowin_env.programmer_cli),
+                "--fsFile", str(fs),
+                "--device", device,
+                "--cable-index", str(cable.index),
+                "--location", str(cable.location),
+                "--run", "2" # 2 = SRAM Program
+               ]
+    info("Run: " + " ".join(burn_cmd))
+    subprocess.run(burn_cmd, check=True)
+
+
+def scan_cables(gowin_env: SimpleNamespace):
+    _CABLE_RE = re.compile(r"Cable found:\s*(?P<port>(?P<type>[^(]+\([^)]+\))/[^/\s]+/(?P<loc>\d+)/[^\s]+)\s*\(USB location:(?P<loc2>\d+)\)")
+    info(f"Run: {gowin_env.programmer_cli} --scan-cables")
+    proc = subprocess.run(
+        [str(gowin_env.programmer_cli), "--scan-cables"],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=5000,
+    )
+    output = f"{proc.stdout}\n{proc.stderr}"
+    print(output)
+    for line in output.splitlines():
+        m = _CABLE_RE.search(line)
+        if m:
+            loc = int(m.group("loc2"))
+            return SimpleNamespace(
+                type=m.group("type").strip(),
+                port=m.group("port").strip(),
+                index=cable_index_by_type(m.group("type")),
+                location=loc,
+            )
+    return None
+
+
+def cable_index_by_type(cable_type: str) -> int:
+    if "GWU2X" in cable_type:
+        return 0
+    if "FT2CH" in cable_type:
+        return 1
+    if "LPT" in cable_type:
+        return 2
+    if "Digilent" in cable_type:
+        return 3
+    if "Debugger" in cable_type:
+        return 4
+    if "WINUSB" in cable_type:
+        return 5
+    fail(f"Cannot parse cable index by type: {cable_type}")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Build a Gowin FPGA project using gw_sh.exe."
+    )
+    parser.add_argument(
+        "--project",
+        "-p",
+        help="Gowin .gprj project file (default: the only .gprj in current directory).",
+    )
+    parser.add_argument(
+        "--flow",
+        "-f",
+        choices=("cfg", "syn", "pnr", "burn"),
+        action="append",
+        required=True,
+        help="Build flow (can be specified multiple): cfg, syn, pnr, burn.",
+    )
+    args = parser.parse_args()
+    flows = list(set(args.flow))
+
+    current_dir = Path.cwd()
+    gowin_env = locate_gowin()
+    project_file = find_project(args.project, current_dir)
+
+    info(f"Gowin Home     : {gowin_env.gowin_home}")
+    info(f"Qt Plugins     : {gowin_env.qt_plugin_path}")
+    info(f"Programmer Cli : {gowin_env.programmer_cli}")
+    info(f"Flow           : {flows}")
+    info(f"Project Dir    : {project_file.parent}")
+    info(f"Project File   : {project_file}")
+    info(f"Project name   : {project_file.stem}")
+    print()
+
+    if "cfg" in flows:
+        run_cfg(project_file)
+
+    if "syn" in flows or "pnr" in flows:
+        run_syn_pnr(gowin_env, project_file, syn="syn" in flows, pnr="pnr" in flows)
+
+    if "burn" in flows:
+        run_burn(gowin_env, project_file)
+
+    print()
+    info(f"Gowin {flows} completed.")
+
+
+if __name__ == "__main__":
+    main()
