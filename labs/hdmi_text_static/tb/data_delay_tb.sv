@@ -13,7 +13,7 @@ module data_delay_tb;
     logic [W-1:0] out_data_d;
 
     // DEPTH = D instance, checked by the sweep below.
-    data_delay #(.WIDTH(W), .DEPTH(D)) dut_d (
+    data_delay #(.WIDTH(W), .DELAY(D)) dut_d (
         .clk      (clk),
         .in_data  (in_data),
         .out_data (out_data_d)
