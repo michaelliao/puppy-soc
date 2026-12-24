@@ -1,0 +1,22 @@
+-series GW5AT
+-device GW5AT-138
+-device_version B
+-package PBGA484A
+-part_number GW5AT-LV138PG484AC1/I0
+
+
+-mod_name Gowin_SDP_32x1024
+-file_name gowin_sdp_32x1024
+-path C:/Users/askxu/git/riscv-repos/puppy-cpu-old/hdmi_text_fifo/src/gowin_sdp_32x1024/
+-type RAM_SDP
+-file_type vlg
+-bram_b true
+-ip_version 1.0
+-depth_0 1024
+-depth_1 1024
+-width_0 32
+-width_1 32
+-read_mode bypass
+-reset_mode sync
+-init_file C:/Users/askxu/git/riscv-repos/puppy-cpu-old/hdmi_text_fifo/rtl/graphics_card/screen_4k.mi
+-init_match port_A
