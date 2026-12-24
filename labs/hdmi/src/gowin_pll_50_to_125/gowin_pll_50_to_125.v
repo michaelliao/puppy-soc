@@ -27,7 +27,7 @@ wire pll_rst;
     );
 
 
-    Gowin_PLL_50_To_125_INIT u_pll_init(
+    PLL_INIT u_pll_init(
         .CLKIN(init_clk),
         .I_RST(1'b0),
         .O_RST(pll_rst),

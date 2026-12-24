@@ -1,6 +1,6 @@
 `timescale 1ns/1ns
 
-module Gowin_PLL_50_To_125_INIT
+module PLL_INIT
 #(
 parameter CLK_PERIOD = 50,
 parameter MULTI_FAC  = 30
