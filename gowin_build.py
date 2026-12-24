@@ -7,15 +7,15 @@
 用法:
 
     cd labs/uart
-    ../../gowin_build.py --flow syn --flow pnr
+    ../../gowin_build.py --flow gsyn --flow gpnr
 
 自动在当前目录查找<project>.gprj文件，若找不到或有多个则报错。
     
 --flow <action>参数说明：
 
-cfg: 生成默认的配置文件 impl/<project>_process_config.json
-syn: 用gowin EDA综合
-pnr: 用Gowin EDA布线
+gcfg: 生成默认的配置文件 impl/<project>_process_config.json
+gsyn: 用Gowin EDA综合
+gpnr: 用Gowin EDA布线
 burn: 用Gowin programmer_cli烧录到板子，自动检测USB
 """
 
@@ -137,7 +137,7 @@ def locate_gowin() -> SimpleNamespace:
     )
 
 
-def run_cfg(project_file: Path):
+def run_gcfg(project_file: Path):
     project_name = project_file.stem
 
     impl_dir = project_file.parent / "impl"
@@ -159,7 +159,7 @@ def run_cfg(project_file: Path):
     print(config)
 
 
-def run_syn_pnr(gowin_env: SimpleNamespace, project_file: Path, syn: bool, pnr: bool):
+def run_gsyn_gpnr(gowin_env: SimpleNamespace, project_file: Path, syn: bool, pnr: bool):
     # Generate script "<projectName>.tmp.tcl" in the current directory.
     build_tcl = project_file.parent / f"{project_file.stem}.tmp.tcl"
     tcl_content = f"cd {{{project_file.parent}}}\n" + f"open_project {{{project_file}}}\n"
@@ -271,10 +271,10 @@ def main():
     parser.add_argument(
         "--flow",
         "-f",
-        choices=("cfg", "syn", "pnr", "burn"),
+        choices=("gcfg", "gsyn", "gpnr", "burn"),
         action="append",
         required=True,
-        help="Build flow (can be specified multiple): cfg, syn, pnr, burn.",
+        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn.",
     )
     args = parser.parse_args()
     flows = list(set(args.flow))
@@ -292,11 +292,11 @@ def main():
     info(f"Project name   : {project_file.stem}")
     print()
 
-    if "cfg" in flows:
-        run_cfg(project_file)
+    if "gcfg" in flows:
+        run_gcfg(project_file)
 
-    if "syn" in flows or "pnr" in flows:
-        run_syn_pnr(gowin_env, project_file, syn="syn" in flows, pnr="pnr" in flows)
+    if "gsyn" in flows or "gpnr" in flows:
+        run_gsyn_gpnr(gowin_env, project_file, syn="syn" in flows, pnr="pnr" in flows)
 
     if "burn" in flows:
         run_burn(gowin_env, project_file)
