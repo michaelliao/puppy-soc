@@ -1,0 +1,29 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW5AT-138B" pn="GW5AT-LV138PG484AC1/I0">gw5at138b-012</Device>
+    <FileList>
+        <File path="rtl/clk_vga.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/data_delay.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/ddio.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/font_rom.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/hdmi_ctrl.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/index_color_to_rgb.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/par_to_ser.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/pixel_index_color.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/pixel_to_char.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/ram_buffer.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/tmds_encoder.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/top.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/vga_ctrl.sv" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125_init.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125_mod.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_rom_8x4096/gowin_rom_8x4096.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_sdp_16x2000/gowin_sdp_16x2000.v" type="file.verilog" enable="1"/>
+        <File path="src/hdmi_text_static.cst" type="file.cst" enable="1"/>
+        <File path="src/hdmi_text_static.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>
