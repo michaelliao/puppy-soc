@@ -19,10 +19,10 @@
         <File path="rtl/top.sv" type="file.verilog" enable="1"/>
         <File path="rtl/vga_ctrl.sv" type="file.verilog" enable="1"/>
         <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125.v" type="file.verilog" enable="1"/>
-        <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125_init.v" type="file.verilog" enable="1"/>
         <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125_mod.v" type="file.verilog" enable="1"/>
         <File path="src/gowin_rom_8x4096/gowin_rom_8x4096.v" type="file.verilog" enable="1"/>
         <File path="src/gowin_sdp_16x2000/gowin_sdp_16x2000.v" type="file.verilog" enable="1"/>
+        <File path="src/pll_init.v" type="file.verilog" enable="1"/>
         <File path="src/hdmi_text_static.cst" type="file.cst" enable="1"/>
         <File path="src/hdmi_text_static.sdc" type="file.sdc" enable="1"/>
     </FileList>
