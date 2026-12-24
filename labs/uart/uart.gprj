@@ -1,0 +1,15 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW5AT-138B" pn="GW5AT-LV138PG484AC1/I0">gw5at138b-012</Device>
+    <FileList>
+        <File path="rtl/top.sv" type="file.verilog" enable="1" />
+        <File path="rtl/uart/fifo.sv" type="file.verilog" enable="1" />
+        <File path="rtl/uart/uart.sv" type="file.verilog" enable="1" />
+        <File path="rtl/uart/uart_rx.sv" type="file.verilog" enable="1" />
+        <File path="rtl/uart/uart_tx.sv" type="file.verilog" enable="1" />
+        <File path="src/uart.cst" type="file.cst" enable="1" />
+    </FileList>
+</Project>
