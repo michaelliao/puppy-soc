@@ -1,0 +1,6 @@
+{
+    "OUTPUT_BASE_NAME": "rtc",
+    "Process_Configuration_Verion": "1.0",
+    "TopModule": "top",
+    "Verilog_Standard": "Vlg_Std_Sysv2017"
+}
