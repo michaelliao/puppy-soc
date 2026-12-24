@@ -1,0 +1,24 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW5AT-138B" pn="GW5AT-LV138PG484AC1/I0">gw5at138b-012</Device>
+    <FileList>
+        <File path="rtl/crc.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/ddr/ddr_ctrl.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/ddr/ddr_pll.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/top.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart/fifo.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart/uart.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart/uart_rx.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart/uart_tx.sv" type="file.verilog" enable="1"/>
+        <File path="src/gowin_ddr3_memory_interface/gowin_ddr3_memory_interface.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125_mod.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_ddr_50_to_400/gowin_pll_ddr_50_to_400.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_ddr_50_to_400/gowin_pll_ddr_50_to_400_mod.v" type="file.verilog" enable="1"/>
+        <File path="src/pll_init.v" type="file.verilog" enable="1"/>
+        <File path="src/ddr.cst" type="file.cst" enable="1"/>
+    </FileList>
+</Project>
