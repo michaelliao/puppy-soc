@@ -1,0 +1,44 @@
+<?xml version="1" encoding="UTF-8"?>
+<!DOCTYPE gowin-fpga-project>
+<Project>
+    <Template>FPGA</Template>
+    <Version>5</Version>
+    <Device name="GW5AT-138B" pn="GW5AT-LV138PG484AC1/I0">gw5at138b-012</Device>
+    <FileList>
+        <File path="rtl/crc.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/clk_vga.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/ddr/ddr_ctrl.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/ddr/ddr_pll.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/gpu_pkg.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/async_fifo.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/data_delay.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/ddio.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/display_engine.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/font_rom.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/hdmi_audio.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/hdmi_ctrl.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/hdmi_packet.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/index_color_to_rgb.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/par_to_ser.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/pixel_index_color.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/pixel_to_char.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/tmds_encoder.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/graphics_card/vga_ctrl.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/top.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart/fifo.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart/uart.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart/uart_rx.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart/uart_tx.sv" type="file.verilog" enable="1"/>
+        <File path="rtl/uart_cmd.sv" type="file.verilog" enable="1"/>
+        <File path="src/gowin_ddr3_memory_interface/gowin_ddr3_memory_interface.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_fifo_32x2048/gowin_fifo_32x2048.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_50_to_125/gowin_pll_50_to_125_mod.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_ddr_50_to_400/gowin_pll_ddr_50_to_400.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_pll_ddr_50_to_400/gowin_pll_ddr_50_to_400_mod.v" type="file.verilog" enable="1"/>
+        <File path="src/gowin_rom_8x4096/gowin_rom_8x4096.v" type="file.verilog" enable="1"/>
+        <File path="src/pll_init.v" type="file.verilog" enable="1"/>
+        <File path="src/hdmi_display_audio_ddr.cst" type="file.cst" enable="1"/>
+        <File path="src/hdmi_display_audio_ddr.sdc" type="file.sdc" enable="1"/>
+    </FileList>
+</Project>
