@@ -18,6 +18,7 @@ gsyn: 用Gowin EDA综合
 gpnr: 用Gowin EDA布线
 burn: 用Gowin programmer_cli烧录到板子，自动检测USB
 clean: 删除sim目录；删除impl目录但保留config文件
+isyn: 用iverilog编译rtl和tb目录(tb可选)下的源文件，只编译不运行
 """
 
 
@@ -194,6 +195,32 @@ def locate_gcfg(project_file: Path) -> Path:
     return project_file.parent / "impl" / f"{project_name}_process_config.json"
 
 
+def find_sim_srcs(project_file: Path) -> list[Path]:
+    """
+    递归收集 rtl 和 tb 目录(tb 可选)下的 *.sv / *.v 文件
+
+    排序: *_pkg.sv 在最前(iverilog 按命令行顺序解析 package), 然后是其余 rtl 文件, tb 中的辅助文件, *_tb.sv 在最后
+    """
+    project_dir = project_file.parent
+    srcs = []
+    for src_dir in (project_dir / "rtl", project_dir / "tb"):
+        if src_dir.is_dir():
+            srcs += (path for path in src_dir.rglob("*")
+                     if path.is_file() and path.suffix.lower() in (".sv", ".v"))
+
+    def order(path: Path):
+        name = path.name.lower()
+        if name == "pkg.sv" or name.endswith("_pkg.sv"):
+            group = 0
+        elif name.endswith("_tb.sv"):
+            group = 3
+        else:
+            group = 1 if path.is_relative_to(project_dir / "rtl") else 2
+        return (group, str(path).lower())
+
+    return sorted(srcs, key=order)
+
+
 def run_clean(project_file: Path):
     " 执行 clean: 删除 sim 目录; 删除 impl 目录但保留 config 文件 "
     project_dir = project_file.parent
@@ -344,6 +371,29 @@ def cable_index_by_type(cable_type: str) -> int:
     fail(f"Cannot parse cable index by type: {cable_type}")
 
 
+def run_isyn(oss_env: SimpleNamespace, project_file: Path):
+    " 执行 isyn: 用 iverilog 编译 rtl 和 tb 目录下的源文件, 只编译不运行 "
+    project_dir = project_file.parent
+    srcs = find_sim_srcs(project_file)
+    if not srcs:
+        fail(f"No source file found in: {project_dir / 'rtl'}, {project_dir / 'tb'}")
+
+    build_dir = project_dir / "sim" / "build"
+    if not build_dir.exists():
+        build_dir.mkdir(parents=True, exist_ok=True)
+        info(f"Created: {build_dir}")
+    vvp_file = build_dir / f"{project_file.stem}.vvp"
+
+    env = os.environ.copy()
+    # same as oss-cad-suite's environment script: its own bin / lib first:
+    env["PATH"] = f"{oss_env.oss_home / 'bin'};{oss_env.oss_home / 'lib'};{env['PATH']}"
+
+    iv_flags = ["-g2012", "-Wall", f"-I{project_dir / 'rtl'}", f"-I{project_dir / 'tb'}"]
+    info(f"Run: {oss_env.iverilog} {' '.join(iv_flags)} -o {vvp_file} ({len(srcs)} source files)")
+    subprocess.run([str(oss_env.iverilog), *iv_flags, "-o", str(vvp_file), *(str(src) for src in srcs)],
+                   env=env, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="Build a Gowin FPGA project using gw_sh.exe."
@@ -356,19 +406,21 @@ def main():
     parser.add_argument(
         "--flow",
         "-f",
-        choices=("gcfg", "gsyn", "gpnr", "burn", "clean"),
+        choices=("gcfg", "gsyn", "gpnr", "burn", "clean", "isyn"),
         action="append",
         required=True,
-        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn, clean.",
+        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn, clean, isyn.",
     )
     args = parser.parse_args()
     flows = list(set(args.flow))
 
     current_dir = Path.cwd()
     gowin_env = locate_gowin()
+    oss_env = locate_oss()
     project_file = find_project(args.project, current_dir)
 
     info(f"Gowin Home     : {gowin_env.gowin_home}")
+    info(f"OSS Home       : {oss_env.oss_home}")
     info(f"Qt Plugins     : {gowin_env.qt_plugin_path}")
     info(f"Programmer Cli : {gowin_env.programmer_cli}")
     info(f"Flow           : {flows}")
@@ -388,6 +440,9 @@ def main():
 
     if "burn" in flows:
         run_burn(gowin_env, project_file)
+
+    if "isyn" in flows:
+        run_isyn(oss_env, project_file)
 
     print()
     info(f"Gowin {flows} completed.")
