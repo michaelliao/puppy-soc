@@ -17,11 +17,11 @@
 //  Run (from the sdcard/ directory):
 //    ..\Make.ps1
 //
-//  sd_card_model.sv is pulled in by the include below (it lives in tb/,
+//  sdcard_model.svh is pulled in by the include below (it lives in tb/,
 //  so it is not part of the rtl/*.sv glob).
 // ====================================================================
 
-`include "sd_card_model.sv"
+`include "sdcard_model.svh"
 
 module top_tb;
 
@@ -87,7 +87,7 @@ module top_tb;
         .sd_miso    (sd1_miso)
     );
 
-    sd_card_model #(.CAPACITY_BLOCKS(CARD_BLOCKS)) u_card1 (
+    sdcard_model #(.CAPACITY_BLOCKS(CARD_BLOCKS)) u_card1 (
         .sd_clk (sd1_clk), .sd_cs_n(sd1_cs_n),
         .sd_mosi(sd1_mosi), .sd_miso(sd1_miso)
     );
@@ -161,7 +161,7 @@ module top_tb;
         .sd_data2()
     );
 
-    sd_card_model #(.CAPACITY_BLOCKS(CARD_BLOCKS)) u_card2 (
+    sdcard_model #(.CAPACITY_BLOCKS(CARD_BLOCKS)) u_card2 (
         .sd_clk (sd2_clk), .sd_cs_n(sd2_cs_n),
         .sd_mosi(sd2_mosi), .sd_miso(sd2_miso)
     );

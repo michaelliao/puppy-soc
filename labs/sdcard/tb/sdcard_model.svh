@@ -16,7 +16,11 @@
 //  SPI mode 0: MOSI is sampled on the rising edge of sd_clk; MISO is
 //  updated on the falling edge. Bytes are MSB-first.
 // ====================================================================
-module sd_card_model #(
+
+`ifndef SDCARD_MODEL_SVH
+`define SDCARD_MODEL_SVH
+
+module sdcard_model #(
     parameter logic [31:0] CAPACITY_BLOCKS = 32'h07E0_0000   // ~68 GB
 ) (
     input  logic sd_clk,
@@ -167,7 +171,7 @@ module sd_card_model #(
                     resp_len=2; after_resp=ST_CMD;
                 end
             endcase
-            $display("[%0t] sd_card_model: CMD%0d arg=%02h%02h%02h%02h", $time,
+            $display("[%0t] sdcard_model: CMD%0d arg=%02h%02h%02h%02h", $time,
                      idx, cmd_buf[1], cmd_buf[2], cmd_buf[3], cmd_buf[4]);
             phase    = ST_SEND;
             resp_ptr = 0;
@@ -186,7 +190,7 @@ module sd_card_model #(
             resp[4]=8'hFF;
             resp_len=5; after_resp=ST_CMD;
             phase=ST_SEND; resp_ptr=0;
-            $display("[%0t] sd_card_model: write block accepted", $time);
+            $display("[%0t] sdcard_model: write block accepted", $time);
         end
     endtask
 
@@ -271,3 +275,5 @@ module sd_card_model #(
     end
 
 endmodule
+
+`endif
