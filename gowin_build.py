@@ -18,7 +18,8 @@ gsyn: 用Gowin EDA综合
 gpnr: 用Gowin EDA布线
 burn: 用Gowin programmer_cli烧录到板子，自动检测USB
 clean: 删除sim目录；删除impl目录但保留config文件
-isyn: 用iverilog编译rtl和tb目录(tb可选)下的源文件，只编译不运行
+isyn: 用iverilog编译rtl和tb目录(tb可选)下的源文件，每个testbench编译成一个sim/build/<tb>.vvp，只编译不运行
+test: 依次运行isyn编译出的sim/build/<tb>.vvp，用-t <tb>指定只运行某个testbench
 """
 
 
@@ -28,6 +29,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 from types import SimpleNamespace
 import xml.etree.ElementTree as ET
@@ -195,6 +197,11 @@ def locate_gcfg(project_file: Path) -> Path:
     return project_file.parent / "impl" / f"{project_name}_process_config.json"
 
 
+def is_testbench(path: Path) -> bool:
+    " 文件名以 _tb 结尾的是 testbench "
+    return path.stem.lower().endswith("_tb")
+
+
 def find_sim_srcs(project_file: Path) -> list[Path]:
     """
     递归收集 rtl 和 tb 目录(tb 可选)下的 *.sv / *.v 文件
@@ -212,7 +219,7 @@ def find_sim_srcs(project_file: Path) -> list[Path]:
         name = path.name.lower()
         if name == "pkg.sv" or name.endswith("_pkg.sv"):
             group = 0
-        elif name.endswith("_tb.sv"):
+        elif is_testbench(path):
             group = 3
         else:
             group = 1 if path.is_relative_to(project_dir / "rtl") else 2
@@ -371,8 +378,15 @@ def cable_index_by_type(cable_type: str) -> int:
     fail(f"Cannot parse cable index by type: {cable_type}")
 
 
+def oss_runtime_env(oss_env: SimpleNamespace) -> dict:
+    " 返回启动 iverilog / vvp 用的环境变量: 同 oss-cad-suite 的 environment 脚本, 其 bin / lib 排在 PATH 最前 "
+    env = os.environ.copy()
+    env["PATH"] = f"{oss_env.oss_home / 'bin'};{oss_env.oss_home / 'lib'};{env['PATH']}"
+    return env
+
+
 def run_isyn(oss_env: SimpleNamespace, project_file: Path):
-    " 执行 isyn: 用 iverilog 编译 rtl 和 tb 目录下的源文件, 只编译不运行 "
+    " 执行 isyn: 用 iverilog 编译 rtl 和 tb 目录下的源文件, 每个 testbench 编译成一个 sim\build\<tb>.vvp, 只编译不运行 "
     project_dir = project_file.parent
     srcs = find_sim_srcs(project_file)
     if not srcs:
@@ -382,16 +396,70 @@ def run_isyn(oss_env: SimpleNamespace, project_file: Path):
     if not build_dir.exists():
         build_dir.mkdir(parents=True, exist_ok=True)
         info(f"Created: {build_dir}")
-    vvp_file = build_dir / f"{project_file.stem}.vvp"
 
-    env = os.environ.copy()
-    # same as oss-cad-suite's environment script: its own bin / lib first:
-    env["PATH"] = f"{oss_env.oss_home / 'bin'};{oss_env.oss_home / 'lib'};{env['PATH']}"
-
+    env = oss_runtime_env(oss_env)
     iv_flags = ["-g2012", "-Wall", f"-I{project_dir / 'rtl'}", f"-I{project_dir / 'tb'}"]
-    info(f"Run: {oss_env.iverilog} {' '.join(iv_flags)} -o {vvp_file} ({len(srcs)} source files)")
-    subprocess.run([str(oss_env.iverilog), *iv_flags, "-o", str(vvp_file), *(str(src) for src in srcs)],
-                   env=env, check=True)
+
+    # one .vvp per testbench, with -s <tb> making it the top; without any testbench, compile the rtl alone:
+    other_srcs = [path for path in srcs if not is_testbench(path)]
+    targets = [(path.stem, other_srcs + [path], ["-s", path.stem]) for path in srcs if is_testbench(path)]
+    if not targets:
+        targets = [(project_file.stem, other_srcs, [])]
+
+    for top, top_srcs, top_flags in targets:
+        vvp_file = build_dir / f"{top}.vvp"
+        info("Run: " + " ".join([str(oss_env.iverilog), *iv_flags, "-o", str(vvp_file), *top_flags,
+                                 f"({len(top_srcs)} source files)"]))
+        subprocess.run([str(oss_env.iverilog), *iv_flags, "-o", str(vvp_file), *top_flags, *(str(src) for src in top_srcs)],
+                       env=env, check=True)
+
+
+def run_test(oss_env: SimpleNamespace, project_file: Path, testbenches: list[str] | None):
+    " 执行 test: 依次运行 isyn 编译出的 sim\build\<tb>.vvp; testbenches 为空时运行全部 "
+    project_dir = project_file.parent
+    build_dir = project_dir / "sim" / "build"
+
+    if testbenches:
+        tb_names = testbenches
+    else:
+        tb_names = [path.stem for path in find_sim_srcs(project_file) if is_testbench(path)]
+    if not tb_names:
+        fail(f"No testbench found in: {project_dir / 'tb'}")
+
+    for tb in tb_names:
+        if not (build_dir / f"{tb}.vvp").is_file():
+            fail(f"Testbench not found: {build_dir / f'{tb}.vvp'} (compile it first with -f isyn)")
+
+    # $readmemh reads the hex files by bare name, so they must sit next to the .vvp:
+    rtl_dir = project_dir / "rtl"
+    if rtl_dir.is_dir():
+        for hex_src in rtl_dir.rglob("*.hex"):
+            if hex_src.is_file():
+                shutil.copy2(hex_src, build_dir / hex_src.name)
+
+    env = oss_runtime_env(oss_env)
+    failed = []
+    for tb in tb_names:
+        info(f"Run: {oss_env.vvp} -i {tb}.vvp")
+        errors = 0
+        start = time.monotonic()
+        # -i: unbuffered stdio, so the output shows up while a long testbench runs:
+        with subprocess.Popen([str(oss_env.vvp), "-i", f"{tb}.vvp"], cwd=build_dir, env=env,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                              text=True, encoding="utf-8", errors="replace") as proc:
+            # vvp exits 0 even after $error, so a run is judged by its "ERROR:" lines:
+            for line in iter(proc.stdout.readline, ""):
+                if line.startswith("ERROR:"):
+                    errors += 1
+                print(line, end="", flush=True)
+        if errors or proc.returncode != 0:
+            error(f"{tb}: FAILED ({errors} error(s), {time.monotonic() - start:.1f} s)")
+            failed.append(tb)
+        else:
+            info(f"{tb}: PASSED ({time.monotonic() - start:.1f} s)")
+
+    if failed:
+        fail(f"{len(failed)} of {len(tb_names)} testbench(es) failed: {', '.join(failed)}")
 
 
 def main():
@@ -406,10 +474,16 @@ def main():
     parser.add_argument(
         "--flow",
         "-f",
-        choices=("gcfg", "gsyn", "gpnr", "burn", "clean", "isyn"),
+        choices=("gcfg", "gsyn", "gpnr", "burn", "clean", "isyn", "test"),
         action="append",
         required=True,
-        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn, clean, isyn.",
+        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn, clean, isyn, test.",
+    )
+    parser.add_argument(
+        "--testbench",
+        "-t",
+        action="append",
+        help="Testbench to run with -f test (can be specified multiple); default: all.",
     )
     args = parser.parse_args()
     flows = list(set(args.flow))
@@ -443,6 +517,9 @@ def main():
 
     if "isyn" in flows:
         run_isyn(oss_env, project_file)
+
+    if "test" in flows:
+        run_test(oss_env, project_file, args.testbench)
 
     print()
     info(f"Gowin {flows} completed.")
