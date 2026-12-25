@@ -18,6 +18,7 @@ gsyn: 用Gowin EDA综合
 gpnr: 用Gowin EDA布线
 burn: 用Gowin programmer_cli烧录到板子，自动检测USB
 clean: 删除sim目录；删除impl目录但保留config文件
+floor: 用fpga-tools/floor_planner/floor_planner.py根据rtl/top.sv的端口生成管脚约束文件src/<project>.cst
 isyn: 用iverilog编译rtl和tb目录(tb可选)下的源文件，每个testbench编译成一个sim/build/<tb>.vvp，只编译不运行
 test: 依次运行isyn编译出的sim/build/<tb>.vvp，用-t <tb>指定只运行某个testbench
 """
@@ -257,6 +258,27 @@ def run_clean(project_file: Path):
         info(f"Not found: {impl_dir}")
 
 
+def run_floor(project_file: Path):
+    " 执行 floor: 用 floor_planner.py 根据 rtl\top.sv 的端口生成管脚约束文件 src\<project>.cst "
+    project_dir = project_file.parent
+
+    floor_planner_path = Path(__file__).resolve().parent / "fpga-tools" / "floor_planner"
+    board_name = "Xiaomeige_ACG720_138K_GW5AT-LV138PG484A.ini"
+    top_file = project_dir / "rtl" / "top.sv"
+    cst_file = project_dir / "src" / f"{project_file.stem}.cst"
+
+    if not cst_file.parent.exists():
+        cst_file.parent.mkdir(parents=True, exist_ok=True)
+        info(f"Created: {cst_file.parent}")
+
+    floor_cmd = [sys.executable, str(floor_planner_path / "floor_planner.py"),
+                 "-ini", str(floor_planner_path / "board" / board_name),
+                 "-v", str(top_file),
+                 "-cst", str(cst_file)]
+    info("Run: " + " ".join(floor_cmd))
+    subprocess.run(floor_cmd, check=True)
+
+
 def run_gcfg(project_file: Path):
     " 执行 gcfg: 生成默认配置文件 "
     config_path = locate_gcfg(project_file)
@@ -474,10 +496,10 @@ def main():
     parser.add_argument(
         "--flow",
         "-f",
-        choices=("gcfg", "gsyn", "gpnr", "burn", "clean", "isyn", "test"),
+        choices=("gcfg", "gsyn", "gpnr", "burn", "clean", "floor", "isyn", "test"),
         action="append",
         required=True,
-        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn, clean, isyn, test.",
+        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn, clean, floor, isyn, test.",
     )
     parser.add_argument(
         "--testbench",
@@ -505,6 +527,9 @@ def main():
 
     if "clean" in flows:
         run_clean(project_file)
+
+    if "floor" in flows:
+        run_floor(project_file)
 
     if "gcfg" in flows:
         run_gcfg(project_file)
