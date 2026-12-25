@@ -28,6 +28,7 @@ import argparse
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
@@ -229,13 +230,19 @@ def find_sim_srcs(project_file: Path) -> list[Path]:
     return sorted(srcs, key=order)
 
 
+def remove_readonly(func, path, _exc):
+    " shutil.rmtree 的 onexc 回调: 清除只读属性后重试; Gowin 生成的 *.bin / *.binx / *.fs 带只读属性, 否则删除时报 WinError 5 "
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+
 def run_clean(project_file: Path):
     " 执行 clean: 删除 sim 目录; 删除 impl 目录但保留 config 文件 "
     project_dir = project_file.parent
 
     sim_dir = project_dir / "sim"
     if sim_dir.exists():
-        shutil.rmtree(sim_dir)
+        shutil.rmtree(sim_dir, onexc=remove_readonly)
         info(f"Deleted: {sim_dir}")
     else:
         info(f"Not found: {sim_dir}")
@@ -247,7 +254,7 @@ def run_clean(project_file: Path):
             if path == config_path:
                 continue
             if path.is_dir():
-                shutil.rmtree(path)
+                shutil.rmtree(path, onexc=remove_readonly)
             else:
                 path.unlink()
             info(f"Deleted: {path}")
