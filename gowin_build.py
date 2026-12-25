@@ -139,6 +139,55 @@ def locate_gowin() -> SimpleNamespace:
     )
 
 
+def locate_oss() -> SimpleNamespace:
+    """
+    查找并返回OSS CAD Suite的安装目录/iverilog.exe路径/vvp.exe路径/gtkwave.exe路径/yosys.exe路径
+
+    先查找环境变量OSS_HOME，没设置就依次在C:\\, ~\\, ~\\Applications下搜索子目录oss-cad-suite
+    """
+    oss_home = ""
+    configured_home = os.environ.get("OSS_HOME", "").strip()
+    if configured_home:
+        oss_home = Path(configured_home).expanduser().resolve()
+        info(f"Found env OSS_HOME={configured_home}")
+    else:
+        search_dirs = ("C:\\", "~\\", "~\\Applications")
+        # search sub dir by name "oss-cad-suite":
+        for search_dir in search_dirs:
+            candidate = Path(search_dir).expanduser() / "oss-cad-suite"
+            if candidate.is_dir():
+                oss_home = candidate.resolve()
+                break
+        if not oss_home:
+            fail(f"No oss-cad-suite installation found in: {', '.join(search_dirs)}.")
+
+    bin_dir = oss_home / "bin"
+    iverilog = bin_dir / "iverilog.exe"
+    vvp = bin_dir / "vvp.exe"
+    gtkwave = bin_dir / "gtkwave.exe"
+    yosys = bin_dir / "yosys.exe"
+
+    if not iverilog.is_file():
+        fail(f"Cannot find iverilog.exe: {iverilog}")
+
+    if not vvp.is_file():
+        fail(f"Cannot find vvp.exe: {vvp}")
+
+    if not gtkwave.is_file():
+        fail(f"Cannot find gtkwave.exe: {gtkwave}")
+
+    if not yosys.is_file():
+        fail(f"Cannot find yosys.exe: {yosys}")
+
+    return SimpleNamespace(
+        oss_home = oss_home,
+        iverilog = iverilog,
+        vvp = vvp,
+        gtkwave = gtkwave,
+        yosys = yosys
+    )
+
+
 def locate_gcfg(project_file: Path) -> Path:
     " 根据 project 工程文件定位 config 文件路径 "
     project_name = project_file.stem
