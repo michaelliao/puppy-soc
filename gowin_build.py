@@ -17,12 +17,14 @@ gcfg: 生成默认的配置文件 impl/<project>_process_config.json
 gsyn: 用Gowin EDA综合
 gpnr: 用Gowin EDA布线
 burn: 用Gowin programmer_cli烧录到板子，自动检测USB
+clean: 删除sim目录；删除impl目录但保留config文件
 """
 
 
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -141,6 +143,35 @@ def locate_gcfg(project_file: Path) -> Path:
     " 根据 project 工程文件定位 config 文件路径 "
     project_name = project_file.stem
     return project_file.parent / "impl" / f"{project_name}_process_config.json"
+
+
+def run_clean(project_file: Path):
+    " 执行 clean: 删除 sim 目录; 删除 impl 目录但保留 config 文件 "
+    project_dir = project_file.parent
+
+    sim_dir = project_dir / "sim"
+    if sim_dir.exists():
+        shutil.rmtree(sim_dir)
+        info(f"Deleted: {sim_dir}")
+    else:
+        info(f"Not found: {sim_dir}")
+
+    impl_dir = project_dir / "impl"
+    config_path = locate_gcfg(project_file)
+    if impl_dir.exists():
+        for path in impl_dir.iterdir():
+            if path == config_path:
+                continue
+            if path.is_dir():
+                shutil.rmtree(path)
+            else:
+                path.unlink()
+            info(f"Deleted: {path}")
+        if not config_path.exists():
+            impl_dir.rmdir()
+            info(f"Deleted: {impl_dir}")
+    else:
+        info(f"Not found: {impl_dir}")
 
 
 def run_gcfg(project_file: Path):
@@ -276,10 +307,10 @@ def main():
     parser.add_argument(
         "--flow",
         "-f",
-        choices=("gcfg", "gsyn", "gpnr", "burn"),
+        choices=("gcfg", "gsyn", "gpnr", "burn", "clean"),
         action="append",
         required=True,
-        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn.",
+        help="Build flow (can be specified multiple): gcfg, gsyn, gpnr, burn, clean.",
     )
     args = parser.parse_args()
     flows = list(set(args.flow))
@@ -296,6 +327,9 @@ def main():
     info(f"Project File   : {project_file}")
     info(f"Project name   : {project_file.stem}")
     print()
+
+    if "clean" in flows:
+        run_clean(project_file)
 
     if "gcfg" in flows:
         run_gcfg(project_file)
