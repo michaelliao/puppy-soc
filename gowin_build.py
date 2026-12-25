@@ -259,7 +259,7 @@ def run_clean(project_file: Path):
 
 
 def run_floor(project_file: Path):
-    " 执行 floor: 用 floor_planner.py 根据 rtl\top.sv 的端口生成管脚约束文件 src\<project>.cst "
+    " 执行 floor: 用 floor_planner.py 根据 rtl/top.sv 的端口生成管脚约束文件 src/<project>.cst "
     project_dir = project_file.parent
 
     floor_planner_path = Path(__file__).resolve().parent / "fpga-tools" / "floor_planner"
@@ -408,7 +408,7 @@ def oss_runtime_env(oss_env: SimpleNamespace) -> dict:
 
 
 def run_isyn(oss_env: SimpleNamespace, project_file: Path):
-    " 执行 isyn: 用 iverilog 编译 rtl 和 tb 目录下的源文件, 每个 testbench 编译成一个 sim\build\<tb>.vvp, 只编译不运行 "
+    " 执行 isyn: 用 iverilog 编译 rtl 和 tb 目录下的源文件, 每个 testbench 编译成一个 sim/build/<tb>.vvp, 只编译不运行 "
     project_dir = project_file.parent
     srcs = find_sim_srcs(project_file)
     if not srcs:
@@ -437,7 +437,7 @@ def run_isyn(oss_env: SimpleNamespace, project_file: Path):
 
 
 def run_test(oss_env: SimpleNamespace, project_file: Path, testbenches: list[str] | None):
-    " 执行 test: 依次运行 isyn 编译出的 sim\build\<tb>.vvp; testbenches 为空时运行全部 "
+    " 执行 test: 依次运行 isyn 编译出的 sim/build/<tb>.vvp; testbenches 为空时运行全部 "
     project_dir = project_file.parent
     build_dir = project_dir / "sim" / "build"
 
