@@ -7,10 +7,10 @@
 用法:
 
     cd labs/uart
-    ../../gowin_build.py --flow gsyn --flow gpnr
+    ../build.py --flow clean --flow gsyn --flow gpnr
 
 自动在当前目录查找<project>.gprj文件，若找不到或有多个则报错。
-    
+
 --flow <action>参数说明：
 
 gcfg: 生成默认的配置文件 impl/<project>_process_config.json
@@ -43,6 +43,10 @@ YELLOW = "\033[33m"
 GREEN = "\033[32m"
 CYAN = "\033[36m"
 RESET = "\033[0m"
+
+
+# 如果环境变量 FPGA_BOARD 不存在，就用 DEFAULT_FPGA_BOARD:
+DEFAULT_FPGA_BOARD = "Xiaomeige_ACG720_138K_GW5AT-LV138PG484A.ini"
 
 
 def info(message: str) -> None:
@@ -269,8 +273,8 @@ def run_floor(project_file: Path):
     " 执行 floor: 用 floor_planner.py 根据 rtl/top.sv 的端口生成管脚约束文件 src/<project>.cst "
     project_dir = project_file.parent
 
-    floor_planner_path = Path(__file__).resolve().parent / "fpga-tools" / "floor_planner"
-    board_name = "Xiaomeige_ACG720_138K_GW5AT-LV138PG484A.ini"
+    floor_planner_path = Path(__file__).resolve().parent.parent / "fpga-tools" / "floor_planner"
+    board_name = os.environ.get("FPGA_BOARD", DEFAULT_FPGA_BOARD).strip()
     top_file = project_dir / "rtl" / "top.sv"
     cst_file = project_dir / "src" / f"{project_file.stem}.cst"
 
