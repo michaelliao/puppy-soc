@@ -137,18 +137,23 @@ def locate_gowin() -> SimpleNamespace:
     )
 
 
-def run_gcfg(project_file: Path):
+def locate_gcfg(project_file: Path) -> Path:
+    " 根据 project 工程文件定位 config 文件路径 "
     project_name = project_file.stem
+    return project_file.parent / "impl" / f"{project_name}_process_config.json"
 
-    impl_dir = project_file.parent / "impl"
-    if not impl_dir.exists():
-        impl_dir.mkdir(parents=True, exist_ok=True)
-        info(f"Created: {impl_dir}")
+
+def run_gcfg(project_file: Path):
+    " 执行 gcfg: 生成默认配置文件 "
+    config_path = locate_gcfg(project_file)
+    parent_dir = config_path.parent
+    if not parent_dir.exists():
+        parent_dir.mkdir(parents=True, exist_ok=True)
+        info(f"Created: {parent_dir}")
 
     # write config file:
-    config_path = impl_dir / f"{project_name}_process_config.json"
     config = f"""{{
-    "OUTPUT_BASE_NAME": "{project_name}",
+    "OUTPUT_BASE_NAME": "{project_file.stem}",
     "Process_Configuration_Verion": "1.0",
     "TopModule": "top",
     "Verilog_Standard": "Vlg_Std_Sysv2017"
@@ -296,7 +301,7 @@ def main():
         run_gcfg(project_file)
 
     if "gsyn" in flows or "gpnr" in flows:
-        run_gsyn_gpnr(gowin_env, project_file, syn="syn" in flows, pnr="pnr" in flows)
+        run_gsyn_gpnr(gowin_env, project_file, syn="gsyn" in flows, pnr="gpnr" in flows)
 
     if "burn" in flows:
         run_burn(gowin_env, project_file)
